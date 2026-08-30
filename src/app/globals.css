@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* Paleta de TecnoYa — sección 23 de CLAUDE.md. Define tokens de color de
+   Tailwind (bg-fondo, text-texto, border-borde, etc.) en vez de hex sueltos
+   en cada componente.
+
+   Ver DISENO-TOKENS.md para la referencia completa de cuándo usar cada uno. */
+@theme {
+  --color-fondo: #07111f;
+  --color-fondo-secundario: #0d1b2a;
+  --color-card: #101f33;
+  --color-card-elevada: #14263d;
+  /* No está en la paleta original: tono derivado para bordes de card,
+     apenas más claro que --color-card-elevada, para separar sin saturar. */
+  --color-borde: #1e304a;
+
+  --color-texto: #f4f7fb;
+  --color-texto-secundario: #9baec4;
+
+  /* Acento único (rediseño UI 2026-08-29): cian es el único color de acción,
+     dato vivo y estado destacado. `azul` se conserva como tono de apoyo
+     (fondos, bordes secundarios) para no romper componentes existentes que
+     ya lo usan, pero ningún componente nuevo debería tratarlo como
+     protagonista — para eso está `acento`. */
+  --color-acento: #22d3ee;
+  --color-azul: #3b82f6;
+  --color-cian: #22d3ee;
+
+  /* Segundo acento (refinamiento visual — paleta, 2026-08-29): violeta/
+     magenta neon, usado SOLO junto a `acento` en un gradiente de dos tonos
+     puntual (glows, dato vivo, CTAs) — nunca solo, y nunca como fondo de
+     sección completa ni superficie grande. Ver DISENO-TOKENS.md. */
+  --color-violeta: #c026d3;
+
+  /* Veredicto de precio (Fase B): estos tres son los únicos colores válidos
+     para comunicar el estado de un precio. Siempre color + texto — nunca el
+     emoji de semáforo (🟢/🟡/🔴) que usaba ICONOS_ESTADO_PRECIO. */
+  --color-exito: #22c55e;
+  --color-atencion: #f59e0b;
+  --color-error: #ef4444;
+
+  --font-sans: var(--font-inter);
+  /* Precios, porcentajes y contadores van SIEMPRE en mono — regla de marca,
+     no detalle estético. Ver DISENO-TOKENS.md. */
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+body {
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+}
+
+/* Grid tecnológico muy tenue + degradado radial discreto, reutilizable en
+   secciones que quieran ese fondo "premium" (hero, etc.) sin repetir CSS. */
+.fondo-tecnologico {
+  background-color: var(--color-fondo);
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.16), transparent 55%),
+    radial-gradient(circle at 85% 15%, rgba(34, 211, 238, 0.12), transparent 50%),
+    linear-gradient(rgba(244, 247, 251, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 247, 251, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 44px 44px, 44px 44px;
+}
+
+/* Glow de acento para estados destacados (hover de card, elemento activo) —
+   borde con gradiente muy leve, no sombra dura ni glassmorphism. Definido
+   en Fase A; a partir del refinamiento de paleta usa los dos tonos de
+   acento (cian + violeta) en el mismo glow, en vez de uno solo. */
+.glow-acento {
+  border-color: color-mix(in srgb, var(--color-acento) 55%, transparent);
+  box-shadow:
+    0 0 28px color-mix(in srgb, var(--color-acento) 16%, transparent),
+    0 0 44px color-mix(in srgb, var(--color-violeta) 10%, transparent);
+}
+
+/* Misma idea que .glow-acento pero disparada por :hover — reemplaza los
+   hover:border-azul/hover:shadow ad-hoc de las cards de producto (Fase C),
+   así el hover queda atado al acento único en vez de a azul. */
+.hover-glow-acento {
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.hover-glow-acento:hover {
+  border-color: color-mix(in srgb, var(--color-acento) 55%, transparent);
+  box-shadow:
+    0 0 28px color-mix(in srgb, var(--color-acento) 16%, transparent),
+    0 0 44px color-mix(in srgb, var(--color-violeta) 10%, transparent);
+}

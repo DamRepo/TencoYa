@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Producto {
+  id               String            @id @default(cuid())
+  titulo           String
+  precio           Float
+  moneda           String
+  urlAfiliado      String
+  urlVideo         String?
+  categoria        String
+  // Solo se completa cuando hace falta distinguir dentro de una categoría.
+  // Hoy el único caso real: categoria="pc-y-componentes" usa esto para
+  // marcar de qué tipo de componente se trata (procesador, placa-de-video,
+  // ram, almacenamiento, motherboard, fuente — kebab-case, ver
+  // src/lib/productos.ts) para que Armado por Perfil / Actualizá tu PC
+  // puedan buscar un producto real por tipo. Nullable y sin validación a
+  // nivel DB a propósito: la validación vive en la capa de aplicación
+  // (mismo patrón que ya usa `categoria`), igual que el resto del proyecto
+  // no usa enums de Postgres para vocabularios controlados por código.
+  subcategoria     String?
+  imagenPortada    String
+  creadoEn         DateTime          @default(now())
+  actualizadoEn    DateTime          @updatedAt
+  historialPrecios HistorialPrecio[]
+
+  @@index([categoria, subcategoria])
+
+  // TecnoYa Score (1 a 10). null = todavía no hay datos suficientes para
+  // calcularlo (nunca un número de relleno). Se guarda en vez de calcularse
+  // en cada request porque a partir de v1.1 va a depender de una llamada
+  // externa a la API de Mercado Libre (reputación del vendedor), que no
+  // tiene sentido repetir en cada carga de página. Ver src/lib/score.ts.
+  score            Float?
+  // Cuándo se calculó por última vez — permite ver puntajes desactualizados
+  // y decidir si conviene recalcular.
+  scoreCalculadoEn DateTime?
+  // Desglose de cómo se llegó al score: qué componentes se usaron, con qué
+  // datos crudos, y cuáles quedaron sin calcular y por qué. Pensado para
+  // debuggear y, más adelante, mostrarle al usuario "por qué este puntaje".
+  scoreDesglose    Json?
+
+  // Datos de Mercado Libre, completados automáticamente por
+  // POST /api/admin/productos vía GET /items/{mlItemId}. Nullable porque
+  // los productos cargados a mano con el POST /api/productos viejo no lo
+  // tienen. Único: evita cargar el mismo item_id dos veces.
+  mlItemId     String? @unique
+  // seller_id de la publicación puntual (no del producto de catálogo en
+  // general — ver sesión 2026-08-28, GET /products/{id}/items no distingue
+  // "el" vendedor de forma confiable). Habilita a futuro el componente de
+  // reputación del Score; no se usa todavía.
+  mlSellerId   String?
+  // category_id crudo de Mercado Libre, sin mapear a las categorías de
+  // navegación del sitio (esos dos vocabularios no coinciden). Solo de
+  // referencia.
+  mlCategoryId String?
+}
+
+model HistorialPrecio {
+  id         String   @id @default(cuid())
+  productoId String
+  precio     Float
+  fecha      DateTime @default(now())
+  producto   Producto @relation(fields: [productoId], references: [id])
+}
+
+model Categoria {
+  id          String   @id @default(cuid())
+  nombre      String
+  slug        String   @unique
+  descripcion String?
+  creadoEn    DateTime @default(now())
+}
+
+// Envío anónimo del diagnóstico de actualización: sirve para ver qué
+// componentes pide más la gente. No guarda ningún dato personal.
+model EnvioDiagnostico {
+  id                 String   @id @default(cuid())
+  cpu                String
+  gpu                String
+  ramGb              Int
+  tipoAlmacenamiento String
+  capacidadGb        Int
+  perfilUso          String?
+  creadoEn           DateTime @default(now())
+}
+
+model Suscriptor {
+  id       String   @id @default(cuid())
+  email    String   @unique
+  creadoEn DateTime @default(now())
+}
+
+// Credenciales OAuth2 de la cuenta de Mercado Libre conectada (single-tenant:
+// solo se espera una fila, la del dueño de la app).
+model CredencialesMercadoLibre {
+  id            String   @id @default(cuid())
+  mlUserId      String   @unique
+  accessToken   String
+  refreshToken  String
+  expiraEn      DateTime
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
