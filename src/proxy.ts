@@ -1,32 +1,28 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NOMBRE_COOKIE_ADMIN, tokenSesionValido } from "@/lib/adminAuth";
 
-// Gate único para todo lo que cuelga de /admin — no hay sistema de
-// usuarios ni roles, es un solo admin (el dueño del sitio). La cookie
-// guarda directamente ADMIN_SECRET (httpOnly, no la lee JS del cliente);
-// el middleware la compara contra la variable de entorno en cada request.
-const NOMBRE_COOKIE = "tecnoya_admin_session";
+// Gate único del admin: un solo usuario (el dueño). La cookie es un token
+// firmado con vencimiento, no el ADMIN_SECRET en claro.
 const RUTAS_PUBLICAS = new Set(["/admin/login", "/api/admin/login"]);
 
-function compararSeguro(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diferencia = 0;
-  for (let i = 0; i < a.length; i++) {
-    diferencia |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diferencia === 0;
+// Lecturas públicas dentro de rutas que por lo demás son de escritura.
+function esLecturaPublica(pathname: string, metodo: string): boolean {
+  const esLectura = metodo === "GET" || metodo === "HEAD";
+  return esLectura && (pathname === "/api/productos" || pathname.startsWith("/api/productos/"));
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (RUTAS_PUBLICAS.has(pathname)) {
+  if (RUTAS_PUBLICAS.has(pathname) || esLecturaPublica(pathname, request.method)) {
     return NextResponse.next();
   }
 
-  const secreto = process.env.ADMIN_SECRET;
-  const cookie = request.cookies.get(NOMBRE_COOKIE)?.value;
-  const autorizado = Boolean(secreto) && Boolean(cookie) && compararSeguro(cookie!, secreto!);
+  const autorizado = await tokenSesionValido(
+    request.cookies.get(NOMBRE_COOKIE_ADMIN)?.value,
+    process.env.ADMIN_SECRET
+  );
 
   if (autorizado) {
     return NextResponse.next();
@@ -42,6 +38,14 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(url);
 }
 
+// /api/productos: escrituras solo con sesión admin. /api/mercadolibre: todo
+// con sesión admin (conectar y callback del OAuth).
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/api/admin/:path*",
+    "/api/productos/:path*",
+    "/api/productos",
+    "/api/mercadolibre/:path*",
+  ],
 };

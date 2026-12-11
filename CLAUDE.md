@@ -876,3 +876,24 @@ AFILIACIÓN
 para convertirse en:
 
 # **El lugar al que una persona entra antes de comprar tecnología.**
+
+---
+
+## **Regla de trabajo: avanzar por PLAN.md**
+
+Al empezar una sesión:
+
+1. Leé PLAN.md y tomá solo el primer ítem con casillas sin tildar.
+2. Hacelo completo, sin adelantar ítems posteriores.
+3. Verificá su "Listo cuando" con comandos reales: tsc --noEmit, npm run lint y npm run build. Si algo no se puede verificar, decilo y no tildes.
+4. Tildá las casillas cumplidas en PLAN.md.
+5. Hacé commit en una rama de trabajo (nunca en main) con un mensaje claro.
+6. Frená y dejá un resumen de 3 líneas: qué se hizo, qué quedó, qué decisión necesita Damián.
+
+Criterios:
+
+- Prioridad: terminar y publicar. Si algo no hace falta para el MVP, no se hace.
+- No inventar precios, descuentos ni datos de productos.
+- Nunca poner secretos en el repo. Las variables de producción se cargan en el servidor.
+- No publicar, pagar ni tocar credenciales sin aprobación de Damián.
+- Comentarios en el código: cortos y concretos.

@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
-
-const NOMBRE_COOKIE = "tecnoya_admin_session";
+import { NOMBRE_COOKIE_ADMIN } from "@/lib/adminAuth";
 
 export async function POST() {
   const cookieStore = await cookies();
-  cookieStore.delete(NOMBRE_COOKIE);
+  cookieStore.delete(NOMBRE_COOKIE_ADMIN);
   return Response.json({ ok: true });
 }
